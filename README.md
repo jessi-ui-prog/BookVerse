@@ -24,6 +24,14 @@ BookVerse/
 ![Supabase](https://img.shields.io/badge/Supabase-3ECF8E?style=for-the-badge&logo=supabase&logoColor=white)
 ![Deno](https://img.shields.io/badge/Deno-000000?style=for-the-badge&logo=deno&logoColor=white)
 
+## Documentación complementaria
+
+- [Diagrama y modelo de base de datos](docs/DER.md)
+- [Documentación de la API propia](docs/API.md)
+- [Reglas de seguridad de Firebase](firebase/firestore.rules)
+- [Políticas de seguridad de Supabase](supabase/storage-policies.sql)
+- [Código fuente del backend](supabase/functions/)
+
 **Proyecto integrador — Tercer corte**
 
 </div>
