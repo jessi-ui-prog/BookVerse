@@ -1,0 +1,53 @@
+rules_version = '2';
+service cloud.firestore {
+ match /databases/{database}/documents {
+  function logged() { return request.auth != null; }
+  function admin() {
+  return logged() &&
+    exists(/databases/$(database)/documents/administradores/$(request.auth.uid)) &&
+    get(/databases/$(database)/documents/administradores/$(request.auth.uid)).data.activo == true;
+}
+  function validLink(link) { return link is string && link.size() <= 1000 && (link == '' || link.matches('https://.+')); }
+  function validBook() {
+   return request.resource.data.keys().hasAll(['titulo','autor','genero','descripcion','publico','archivoURL','creadoPor'])
+    && request.resource.data.keys().hasOnly(['titulo','autor','genero','descripcion','publico','archivoURL','creadoPor'])
+    && request.resource.data.titulo is string && request.resource.data.titulo.size()>0 && request.resource.data.titulo.size()<=150
+    && request.resource.data.autor is string && request.resource.data.autor.size()>0 && request.resource.data.autor.size()<=120
+    && request.resource.data.genero is string && request.resource.data.genero.size()>0 && request.resource.data.genero.size()<=60
+    && request.resource.data.descripcion is string && request.resource.data.descripcion.size()<=2000
+    && request.resource.data.publico == true && validLink(request.resource.data.archivoURL)
+    && request.resource.data.creadoPor is string;
+  }
+  match /administradores/{uid} {
+   allow get: if logged() && request.auth.uid == uid;
+   allow list,create,update,delete: if false;
+  }
+  match /libros/{id} {
+   allow get,list: if resource.data.publico == true;
+   allow create: if logged() && validBook() && request.resource.data.creadoPor == request.auth.uid;
+   allow update: if (admin() || (logged() && resource.data.get('creadoPor','') == request.auth.uid))
+     && validBook() && request.resource.data.creadoPor == resource.data.get('creadoPor','');
+   allow delete: if admin() || (logged() && resource.data.get('creadoPor','') == request.auth.uid);
+  }
+  match /usuarios/{uid} {
+   allow get: if (logged() && request.auth.uid == uid) || admin();
+   allow list: if admin();
+   allow create,update: if logged() && request.auth.uid == uid
+     && request.resource.data.keys().hasOnly(['uid','nombre','correo'])
+     && request.resource.data.keys().hasAll(['uid','nombre','correo'])
+     && request.resource.data.uid == uid
+     && request.resource.data.nombre is string && request.resource.data.nombre.size()<=120
+     && request.resource.data.correo is string && request.resource.data.correo == request.auth.token.email;
+   allow delete: if false;
+   match /biblioteca/{id} {
+    allow read,write: if logged() && request.auth.uid == uid;
+   }
+  }
+  match /articulos/{id} {
+   allow read: if resource.data.get('publico',false) == true;
+   allow create: if logged() && request.resource.data.get('creadoPor','') == request.auth.uid;
+   allow update,delete: if admin() || (logged() && resource.data.get('creadoPor','') == request.auth.uid && request.resource.data.get('creadoPor','') == resource.data.get('creadoPor',''));
+  }
+ }
+}
+

@@ -1,1 +1,338 @@
-<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Administración | BookVerse</title><style>body{font:16px system-ui;background:#161411;color:#f3e6cf;margin:0}header,main{max-width:1100px;margin:auto;padding:22px}header{display:flex;flex-wrap:wrap;align-items:center;gap:15px;justify-content:space-between;border-bottom:1px solid #9c7739}h1,h2{color:#d5ae65}button,a{cursor:pointer;border-radius:9px;padding:9px 12px;background:#c9a15a;color:#18130c;border:0;font-weight:650}a{text-decoration:none}section{background:#242019;border:1px solid #7d633b;border-radius:13px;padding:18px;margin:18px 0}article{padding:14px 0;border-bottom:1px solid #675437}small{color:#ddc79c}#msg{min-height:22px}input{padding:9px;border-radius:8px}button:disabled{opacity:.5}</style></head><body><header><div><h1>BookVerse · Administración</h1><small>Panel seguro de catálogo y directorio de perfiles</small></div><nav><a href="../usuario/dashboard.html">Biblioteca</a> <button id="salir">Cerrar sesión</button></nav></header><main><p id="msg" role="status">Verificando acceso…</p><section><h2>Publicaciones</h2><button id="recargar">Actualizar</button><div id="libros"></div></section><section><h2>Perfiles registrados en BookVerse</h2><p>Se muestran perfiles creados al iniciar sesión con esta versión. No es la lista completa de Firebase Authentication.</p><div id="usuarios"></div></section></main><script type="module" src="../js/firebase-admin.js"></script></body></html>
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Administración | BookVerse</title>
+
+    <link rel="stylesheet" href="../css/admin.css">
+</head>
+
+<body>
+
+    <header class="admin-header">
+        <div class="marca">
+            <span class="logo">🦉</span>
+
+            <div>
+                <h1>BookVerse</h1>
+                <span>Panel administrativo</span>
+            </div>
+        </div>
+
+        <nav class="header-actions">
+            <a href="../usuario/dashboard.html"
+               class="btn secundario">
+                Biblioteca
+            </a>
+
+            <button id="salir" class="btn">
+                Cerrar sesión
+            </button>
+        </nav>
+    </header>
+
+    <main class="admin-container">
+
+        <div id="msg" class="mensaje" role="status">
+            Verificando acceso administrativo...
+        </div>
+
+        <div id="contenido-admin" hidden>
+
+            <section class="bienvenida">
+                <div>
+                    <span class="etiqueta">
+                        ADMINISTRACIÓN
+                    </span>
+
+                    <h2>Panel de control</h2>
+
+                    <p>
+                        Gestiona los usuarios, publicaciones
+                        y archivos de BookVerse.
+                    </p>
+                </div>
+
+                <button id="recargar" class="btn">
+                    ↻ Actualizar datos
+                </button>
+            </section>
+
+            <section class="estadisticas">
+
+                <article class="tarjeta">
+                    <span class="tarjeta-icono">👥</span>
+                    <strong id="total-usuarios">—</strong>
+                    <span>Perfiles registrados</span>
+                </article>
+
+                <article class="tarjeta">
+                    <span class="tarjeta-icono">📚</span>
+                    <strong id="total-libros">—</strong>
+                    <span>Publicaciones</span>
+                </article>
+
+                <article class="tarjeta">
+                    <span class="tarjeta-icono">📄</span>
+                    <strong id="total-pdf">—</strong>
+                    <span>Archivos PDF</span>
+                </article>
+
+                <article class="tarjeta">
+                    <span class="tarjeta-icono">📖</span>
+                    <strong id="total-epub">—</strong>
+                    <span>Archivos EPUB</span>
+                </article>
+
+                <article class="tarjeta">
+                    <span class="tarjeta-icono">☁️</span>
+                    <strong id="total-archivos">—</strong>
+                    <span>Total de archivos</span>
+                </article>
+
+                <article class="tarjeta">
+                    <span class="tarjeta-icono">⚠️</span>
+                    <strong id="total-huerfanos">—</strong>
+                    <span>Posibles huérfanos</span>
+                </article>
+
+            </section>
+
+            <section class="almacenamiento panel">
+
+                <h2>☁ Almacenamiento en la nube</h2>
+
+                <div class="almacenamiento-info">
+                    <strong id="espacio-utilizado">—</strong>
+                    <span>Referencia: 1 GB</span>
+                </div>
+
+                <progress
+                    id="barra-almacenamiento"
+                    max="100"
+                    value="0">
+                </progress>
+
+                <p id="porcentaje-almacenamiento">
+                    Calculando almacenamiento...
+                </p>
+
+                <small>
+                    Espacio estimado de los archivos
+                    consultados en el bucket libros.
+                </small>
+
+            </section>
+
+            <section class="panel">
+
+                <nav class="pestanas"
+                     aria-label="Secciones administrativas">
+
+                    <button class="pestana activa"
+                            data-tab="libros"
+                            aria-pressed="true">
+                        📚 Publicaciones
+                    </button>
+
+                    <button class="pestana"
+                            data-tab="usuarios"
+                            aria-pressed="false">
+                        👥 Usuarios
+                    </button>
+
+                    <button class="pestana"
+                            data-tab="archivos"
+                            aria-pressed="false">
+                        📁 Archivos
+                    </button>
+
+                    <button class="pestana"
+                            data-tab="huerfanos"
+                            aria-pressed="false">
+                        ⚠ Huérfanos
+                    </button>
+
+                </nav>
+
+                <div class="buscador">
+
+                    <input
+                        type="search"
+                        id="buscar"
+                        aria-label="Buscar registros"
+                        placeholder="Buscar publicaciones..."
+                        autocomplete="off">
+
+                    <select id="filtro-tipo"
+                            aria-label="Tipo de archivo"
+                            hidden>
+
+                        <option value="todos">
+                            Todos los archivos
+                        </option>
+
+                        <option value="pdf">PDF</option>
+
+                        <option value="epub">EPUB</option>
+
+                    </select>
+
+                </div>
+
+                <p id="cantidad-resultados"></p>
+
+                <div id="seccion-libros"
+                     class="seccion-admin">
+
+                    <h2>Publicaciones registradas</h2>
+
+                    <div id="libros" class="lista"></div>
+
+                </div>
+
+                <div id="seccion-usuarios"
+                     class="seccion-admin"
+                     hidden>
+
+                    <h2>Perfiles de usuarios</h2>
+
+                    <p class="nota">
+                        Se muestran los perfiles registrados
+                        en Firestore, no todas las cuentas
+                        de Firebase Authentication.
+                    </p>
+
+                    <div id="usuarios" class="lista"></div>
+
+                </div>
+
+                <div id="seccion-archivos"
+                     class="seccion-admin"
+                     hidden>
+
+                    <h2>Archivos en Supabase</h2>
+
+                    <div id="archivos" class="lista"></div>
+
+                </div>
+
+                <div id="seccion-huerfanos"
+                     class="seccion-admin"
+                     hidden>
+
+                    <h2>Posibles archivos huérfanos</h2>
+
+                    <p class="nota advertencia">
+                        Estos archivos no tienen una publicación
+                        asociada detectada. Deben revisarse antes
+                        de eliminarlos.
+                    </p>
+
+                    <div id="huerfanos" class="lista"></div>
+
+                </div>
+
+            </section>
+
+        </div>
+
+    </main>
+
+    <footer class="admin-footer">
+        BookVerse · Administración de la biblioteca virtual
+    </footer>
+
+    
+<!-- VENTANA DE CONFIRMACIÓN ADMINISTRATIVA -->
+
+<dialog id="modal-confirmacion"
+        class="modal-confirmacion"
+        aria-labelledby="modal-titulo"
+        aria-describedby="modal-descripcion">
+
+    <div class="modal-contenido">
+
+        <div class="modal-icono" aria-hidden="true">
+            🗑️
+        </div>
+
+        <h2 id="modal-titulo">
+            ¿Eliminar publicación?
+        </h2>
+
+        <p id="modal-descripcion">
+            Estás a punto de eliminar:
+        </p>
+
+        <strong id="modal-elemento"
+                class="modal-elemento">
+        </strong>
+
+        <p id="modal-detalle"
+           class="modal-detalle">
+            Se eliminará la publicación y su archivo
+            asociado, siempre que no esté siendo
+            utilizado por otro libro.
+        </p>
+
+        <div class="modal-advertencia">
+            <span aria-hidden="true">⚠️</span>
+            <span>
+                Esta acción no se puede deshacer.
+            </span>
+        </div>
+
+        <div id="modal-progreso"
+             class="modal-progreso"
+             role="status"
+             hidden>
+
+            <span class="modal-spinner"
+                  aria-hidden="true">
+            </span>
+
+            <span id="modal-progreso-texto">
+                Procesando eliminación...
+            </span>
+
+        </div>
+
+        <div id="modal-error"
+             class="modal-error"
+             role="alert"
+             hidden>
+        </div>
+
+        <div class="modal-acciones">
+
+            <button id="modal-cancelar"
+                    class="btn secundario"
+                    type="button"
+                    autofocus>
+                Cancelar
+            </button>
+
+            <button id="modal-eliminar"
+                    class="btn peligro"
+                    type="button"
+                    disabled>
+                Eliminar definitivamente
+            </button>
+
+        </div>
+
+    </div>
+
+</dialog>
+
+<script type="module"
+        src="../js/firebase-admin.js">
+</script>
+
+</body>
+</html>
